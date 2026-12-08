@@ -1,10 +1,10 @@
 import { ghApi, explainStatus, GitHubError, HOST } from './github-auth.js';
 
 // 遠端倉庫：解析使用者輸入、列出可存取的倉庫、確認權限、列出 .rulesync/ 內容。
-// 只支援 github.com：rulesync 17.0.0 的 fetch 只認得 github.com 與 gitlab.com（主機名寫死在原始碼），
+// 只支援 github.com：rulesync 43.20.1 的 fetch 只認得 github.com 與 gitlab.com（主機名寫死在原始碼），
 // GitHub Enterprise Server 目前做不到。
 
-const UNSUPPORTED_HOST = (host) => `rulesync 17.0.0 只支援 github.com（與 gitlab.com），不支援 ${host}。GitHub Enterprise Server 要等 rulesync 開放主機設定`;
+const UNSUPPORTED_HOST = (host) => `rulesync 43.20.1 只支援 github.com（與 gitlab.com），不支援 ${host}。GitHub Enterprise Server 要等 rulesync 開放主機設定`;
 const NAME = /^[\w.-]+$/;
 
 // 接受：owner/repo、owner/repo@ref、owner/repo:path、owner/repo@ref:path、github:owner/repo、

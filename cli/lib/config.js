@@ -47,7 +47,7 @@ export const RULESYNC_BIN = (() => {
   }
 })();
 
-// 本 repo 支援的 target 與 feature。輸出路徑以 rulesync 17.0.0 dry run 實測。
+// 本 repo 支援的 target 與 feature。輸出路徑以 rulesync 43.20.1 dry run 實測。
 // 專案模式相對於專案根目錄，全域模式相對於 HOME。globalOutputs 只列與專案模式不同的項目；
 // null 表示該模式不支援（Codex CLI 的 commands 只支援全域）。值可以是陣列（rules 有主規則檔與規則目錄）。
 // 沒有副檔名的是目錄，有副檔名的是檔案。產生時對既有檔案的影響（實測）：
