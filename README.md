@@ -229,7 +229,7 @@ Git 只追蹤原始檔。產生出來的檔案（`.claude/`、`.agents/`、`.cod
 ### rulesync 設定注意事項
 
 - `rulesync.jsonc` 目前開啟 `rules`、`skills`、`subagents`、`commands`、`hooks`、`mcp`。要加入 `permissions` 等其他功能前，先用「預覽產生」確認會寫出哪些檔案。
-- 更新 `.gitignore` 請用選單的「更新 .gitignore」。直接執行沒限定 `-t`／`-f` 的 `rulesync gitignore`，會把所有工具、所有功能的檔案（包含 `**/CLAUDE.md`、`**/AGENTS.md`）都列入忽略。
+- 更新 `.gitignore` 請用選單的「更新 .gitignore」。直接執行沒限定 `-t`／`-f` 的 `rulesync gitignore`，會把所有工具、所有功能的檔案都列入忽略。本 repo 開了 `rules`，所以 `**/CLAUDE.md`、`**/AGENTS.md` 也會列入（它們是產生出來的）；沒開 `rules` 的專案若手寫這兩個檔案，就不要跑沒限定範圍的版本。
 
 ## SOP 1：新增或修改 skill／subagent
 
