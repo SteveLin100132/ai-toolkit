@@ -62,17 +62,18 @@ npm test
 | 選項 | 功能 | 會問什麼 |
 |---|---|---|
 | 10. 登入遠端 | 登入 GitHub 帳號（瀏覽器 Device Flow、借用本機 `gh`，或環境變數）；主選單的說明欄會顯示目前的登入狀態 | 登入方式；瀏覽器登入會顯示登入碼 |
-| 11. 從遠端取得 | 登入後從清單挑組織 → 倉庫 → 版本 → 項目，再 `rulesync fetch` 到 `.rulesync/`。從清單選的倉庫視為 rulesync 專案（自動帶 `--path .rulesync`）；手動輸入的照 rulesync 原生語意 | 倉庫（上次使用／清單／手動）、版本、功能、skill（可選版本 tag）、同名處理、是否清理、確認 |
-| 12. 從 Git 取得 | 手動輸入 GitHub 倉庫，`rulesync fetch` 抓 skill／subagent／command 到 `.rulesync/`；有登入就自動帶 token | 來源、ref、子目錄、功能、限定 skill、同名處理、是否清理、確認 |
-| 13. 發布版本 | 為某個 skill 打 `<skill-name>/vX.Y.Z` tag | skill、版本、確認、是否推送 |
+| 11. 從遠端取得 | 登入後從清單挑組織 → 倉庫 → 版本 → 項目，最後選「複製到 .rulesync」（`rulesync fetch`）或「安裝到 .curated」（`rulesync install`），見下方「複製還是安裝」。從清單選的倉庫視為 rulesync 專案（自動帶 `--path .rulesync`）；手動輸入的照 rulesync 原生語意 | 倉庫（上次使用／清單／手動）、版本、功能、skill（可選版本 tag）、複製或安裝；複製另問同名處理、是否清理；確認 |
+| 12. 從 Git 取得 | 手動輸入 GitHub 倉庫，把 skill／subagent／command 複製到 `.rulesync/`（`rulesync fetch`）或安裝到 `.curated/`（`rulesync install`）；有登入就自動帶 token | 來源、ref、子目錄、功能、限定 skill、複製或安裝；複製另問同名處理、是否清理；確認 |
+| 13. 更新已安裝項目 | 對 `rulesync.jsonc` 的 `sources` 跑 `rulesync install --outdated` 列出落後的來源，確認後 `rulesync install --update` 重新解析並更新 `rulesync.lock` | 確認、是否產生 |
+| 14. 發布版本 | 為某個 skill 打 `<skill-name>/vX.Y.Z` tag | skill、版本、確認、是否推送 |
 
 **其他**
 
 | 選項 | 功能 | 會問什麼 |
 |---|---|---|
-| 14. 診斷 | `rulesync doctor`，唯讀 | 不問 |
-| 15. 查閱 rulesync 文件 | 讀取內建於 rulesync 的官方文件（可捲動），或全文搜尋 | 瀏覽／搜尋、文件或關鍵字 |
-| 16. 登出遠端 | 刪除本機儲存的 GitHub 登入（不撤銷 GitHub 端授權） | 確認 |
+| 15. 診斷 | `rulesync doctor`，唯讀 | 不問 |
+| 16. 查閱 rulesync 文件 | 讀取內建於 rulesync 的官方文件（可捲動），或全文搜尋 | 瀏覽／搜尋、文件或關鍵字 |
+| 17. 登出遠端 | 刪除本機儲存的 GitHub 登入（不撤銷 GitHub 端授權） | 確認 |
 
 選功能時，所選工具在這個層級都不支援的功能會標成 `[-]` 停用並寫出原因，不會從清單拿掉；只有部分工具支援時，說明欄會寫出哪些工具會處理。目前唯一的例子是 **Codex CLI 的 Commands 只支援全域**：專案層級的「產生」不會寫出 Codex 的 command，產生完會再提醒一次，要用「安裝到全域」才會寫到 `~/.codex/prompts/`。
 
@@ -95,6 +96,29 @@ npm test
 - 取得完會問「要現在產生嗎？」：同意就接著選工具（Claude Code／Codex CLI）並產生這次取得的功能，不用回主選單。純文字模式用 `--generate`（工具照 `-t` 或 `rulesync.jsonc`）。
 - 取得的 subagent 與 command 一產生就會在您的機器上生效，所以 CLI 會寫下 `.rulesync/.needs-review.json`（已列入 `.gitignore`）：下次「產生」會先列出這些項目、跑 dry run、要求確認後才寫入。純文字模式要帶 `--yes` 才會略過這個確認。
 - 取得的檔案直接進 `.rulesync/`，之後跟自己寫的 skill 一樣用「驗證」「預覽產生」處理。
+
+### 複製還是安裝
+
+「從遠端取得」「從 Git 取得」前面的步驟（登入、選倉庫、看遠端內容、勾項目）都一樣，最後一步選放進專案的方式：
+
+| | 複製到 .rulesync（自己維護） | 安裝到 .curated（鎖定版本） |
+|---|---|---|
+| rulesync 指令 | `rulesync fetch` | 寫進 `rulesync.jsonc` 的 `sources`，再 `rulesync install` |
+| 檔案放哪 | `.rulesync/<功能>/`，**要提交** | `.rulesync/<功能>/.curated/`，**不提交**（已在 `.gitignore`） |
+| 版本 | 不記錄來源與版本 | 來源記在 `rulesync.jsonc`，解析到的 commit 記在 `rulesync.lock`，兩者都要提交 |
+| 之後要改 | 直接改 `.rulesync/` 裡的檔案 | 不要改 `.curated/`（下次 install 會被蓋掉）；要改就改上游，或複製一份到 `.rulesync/` 自己維護 |
+| 更新 | 重新取得一次（同名覆蓋） | 「更新已安裝項目」（`install --outdated` → `install --update`） |
+| 其他人 clone 後 | 檔案已在 repo 裡 | 執行 `npx rulesync install` 照 lock 裝回同一版 |
+| 適合 | 抓下來當起點、要客製化 | 套用別人維護的內容，像套件一樣鎖版本 |
+
+安裝模式的細節：
+- 寫 `rulesync.jsonc` 時保留原有的註解與格式。同一個倉庫、ref、路徑已經有一筆時，合併項目（聯集；有 `*` 就是全部），不重複新增；ref 或路徑不同就另外新增一筆。
+- 欄位照 rulesync 43.20.1：勾了哪些功能就寫哪些欄位（`skills`、`subagents`、`commands`），全選寫成 `["*"]`；沒勾的功能不寫，rulesync 就不會裝（只有四種選擇欄位都沒寫時，rulesync 才預設裝全部 skill）。`path` 是 skills 目錄本身，`subagentsPath`／`commandsPath` 各自獨立：從清單選的 rulesync 專案會寫成 `.rulesync/skills` 等（有子目錄則是 `<子目錄>/.rulesync/skills`），手動輸入的是 `<子目錄>/skills`；路徑是預設值時不寫。
+- 本機 `.rulesync/`（`.curated/` 以外）已有同名項目時，rulesync 以本機為準、不會裝遠端那份，摘要會列出來提醒。
+- `rulesync install` 會處理 `sources` 裡的所有來源，已鎖定的照 `rulesync.lock` 安裝。安裝失敗時 CLI 會把 `rulesync.jsonc` 還原成安裝前的內容。
+- 私有倉庫的 token 跟複製模式一樣用環境變數 `GITHUB_TOKEN` 交給 rulesync，不會出現在指令列，也不會寫進設定檔。
+- 安裝的 subagent 與 command 一樣會標記「需要先檢視」。rulesync 產生時會拿掉 `.curated/` 檔案裡各工具專屬的 frontmatter（例如 `permissionMode`、`hooks`、`allowed-tools`），需要那些設定就複製一份到 `.rulesync/` 自己維護。
+- hooks、rules、MCP 不提供安裝（rulesync 的 `sources` 本來就不支援 hooks 與 MCP；rules 維持跟複製模式一致）。
 
 ## 登入遠端
 
@@ -131,6 +155,10 @@ npm run install-global -- --yes      # 仍會備份
 npm run clean -- --yes               # 刪多出來的檔案後重新產生
 npm run remove -- --yes              # 反安裝：移除產生的輸出，不重新產生
 node cli/index.js fetch anthropics/skills --skills skill-creator --yes
+node cli/index.js fetch anthropics/skills --mode install --skills skill-creator --yes   # 安裝到 .curated/ 並鎖版本
+node cli/index.js fetch <org>/<repo> --mode install --path .rulesync --subagents a --commands b --yes
+node cli/index.js update --check     # 只檢查 sources 是否落後（有落後結束代碼 1）
+node cli/index.js update --yes       # 有落後就 install --update
 npm run login                        # 純文字模式不開瀏覽器：有 GITHUB_TOKEN 就用它，否則借用 gh；--token-from gh|env 可指定
 npm run repos -- --org <組織>        # 列出登入帳號能存取的倉庫（一行一個 owner/repo）
 npm run logout -- --yes
@@ -148,7 +176,8 @@ npm run rulesync -- <參數>            # 直接呼叫專案內的 rulesync
 ```
 ai-toolkit/
 ├── README.md               # 本文件
-├── rulesync.jsonc          # targets：claudecode、codexcli；features：rules、skills、subagents、commands、hooks、mcp
+├── rulesync.jsonc          # targets：claudecode、codexcli；features：rules、skills、subagents、commands、hooks、mcp；用 install 時多一個 sources
+├── rulesync.lock           # 用 install 安裝時才會有：各來源解析到的 commit，要提交
 ├── package.json            # 鎖定 rulesync 版本；npm scripts 都指向 cli/
 ├── .npmrc / .nvmrc         # engine-strict、Node 22
 ├── .rulesync/
@@ -159,6 +188,7 @@ ai-toolkit/
 │   │   └── ...             # 附屬檔案
 │   ├── subagents/<name>.md
 │   ├── commands/<name>.md  # 斜線指令，檔名就是指令名稱
+│   ├── <功能>/.curated/    # rulesync install 安裝的內容，不提交
 │   ├── hooks.jsonc         # 所有 hook 都在這一個檔案
 │   └── mcp.jsonc           # 所有 MCP 伺服器都在這一個檔案（舊檔名 mcp.json 仍可讀）
 ├── scripts/hooks/          # hook 呼叫的腳本（rulesync 只轉換 hooks 設定，不會複製腳本）
@@ -170,6 +200,7 @@ ai-toolkit/
     ├── lib/                # 純邏輯：設定、驗證、執行指令、備份、清單
     │   ├── github-auth.js  # GitHub 登入：Device Flow、token 來源與 hosts.json
     │   ├── remote.js       # 遠端倉庫：解析網址、列組織與倉庫、列 .rulesync/ 內容與 tag
+    │   ├── sources.js      # rulesync.jsonc 的 sources：產生、合併、保留註解寫入、解析 install --outdated
     │   └── review.js       # 從遠端取得後「需要先檢視」的標記
     ├── flows/              # 每個功能一個 flow（async generator），畫面與純文字共用
     ├── ui/                 # Ink 畫面元件
@@ -323,5 +354,7 @@ rulesync install && rulesync generate
 ```
 
 安裝的 skill 會放在 `.rulesync/skills/.curated/`，版本鎖定在 `rulesync.lock`。
+
+在已經用 ai-toolkit 的專案，也可以直接用「從遠端取得」或「從 Git 取得」，最後選「安裝到 .curated（鎖定版本）」，CLI 會幫您寫好 `sources`（含正確的 `path`、`subagentsPath`、`commandsPath`）並執行 `rulesync install`；之後用「更新已安裝項目」更新。
 
 > ⚠ 本 repo 還沒有推到遠端，所以 `<org>` 路徑、`path` 設定，以及含 `/` 的 tag（例如 `speak-human-tw/v1.0.0`）能否當作 `--ref` 使用，都還沒實際測試。推上去之後，請用 `rulesync fetch ... --verbose` 逐一確認，再更新這一節。

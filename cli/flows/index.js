@@ -8,6 +8,7 @@ import * as newFlow from './new.js';
 import * as release from './release.js';
 import * as misc from './misc.js';
 import * as login from './login.js';
+import * as install from './install.js';
 
 // 主選單依類型分群。hint 是主選單顯示的短說明（各 flow 的 meta.hint 較長，給 README 與 --help 用）
 export const groups = [
@@ -37,6 +38,7 @@ export const groups = [
       { ...login.meta, hint: null, start: (o) => login.flow(o) },
       { ...fetchFlow.remoteMeta, hint: '登入後從清單挑倉庫與項目', start: (o) => fetchFlow.flow({ ...o, remote: true }) },
       { ...fetchFlow.meta, hint: '手動輸入 GitHub 倉庫', start: (o) => fetchFlow.flow(o) },
+      { ...install.updateMeta, hint: '檢查 sources 是否落後，確認後 install --update', start: (o) => install.updateFlow(o) },
       { ...release.meta, hint: '為 skill 打 <skill>/vX.Y.Z tag', start: () => release.flow() },
     ],
   },

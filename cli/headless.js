@@ -25,9 +25,19 @@ const HELP = `用法：node cli/index.js [指令] [參數]
   remove [--yes]                 移除由 .rulesync/ 產生的專案輸出，不重新產生（先列清單）
   fetch <來源> [--features a,b] [--ref r] [--path p] [--skills a,b]
         [--conflict overwrite|skip] [--no-prune] [--token t] [--generate] [--yes]
-                                 從 GitHub 倉庫取得 skill／subagent／command 到 .rulesync/
+        [--mode fetch|install] [--subagents a,b] [--commands a,b]
+                                 從 GitHub 倉庫取得 skill／subagent／command
+                                 --mode fetch（預設）：rulesync fetch，複製到 .rulesync/ 自己維護
+                                 --mode install：寫進 rulesync.jsonc 的 sources 再 rulesync install，
+                                   內容放 .rulesync/<功能>/.curated/，版本鎖在 rulesync.lock
+                                   （--skills／--subagents／--commands 限定項目，沒給＝全部；
+                                   --conflict、--no-prune 不適用）
                                  --generate：取得後直接產生（工具照 -t 或 rulesync.jsonc）
                                  token 依序找：--token → 瀏覽器登入 → GITHUB_TOKEN → GH_TOKEN → gh
+  update [--check] [--token t] [--generate] [--yes]
+                                 更新用 install 裝的項目：先 rulesync install --outdated，
+                                 有落後再 rulesync install --update（要 --yes）
+                                 --check：只檢查，有落後時結束代碼 1
   login [--token-from gh|env]    登入 GitHub（純文字模式不開瀏覽器，只能借用 gh 或環境變數）
   logout [--yes]                 刪除本機的登入資訊
   repos [--org <組織>]           列出登入帳號能存取的倉庫（一行一個 owner/repo）
@@ -56,6 +66,9 @@ export function parseArgs(argv) {
     else if (a === '--path') args.path = argv[++i] ?? '';
     else if (a === '--skills') args.skills = (argv[++i] ?? '').split(',').filter(Boolean);
     else if (a === '--subagents') args.subagents = (argv[++i] ?? '').split(',').filter(Boolean);
+    else if (a === '--commands') args.commands = (argv[++i] ?? '').split(',').filter(Boolean);
+    else if (a === '--mode') args.mode = argv[++i] ?? '';
+    else if (a === '--check') args.check = true;
     else if (a === '--conflict') args.conflict = argv[++i] ?? 'overwrite';
     else if (a === '--no-prune') args.prune = false;
     else if (a === '--generate') args.generate = true;
@@ -68,6 +81,12 @@ export function parseArgs(argv) {
     else args._.push(a);
   }
   return args;
+}
+
+export function inferFeatures(a) {
+  if (a.mode !== 'install') return ['skills'];
+  const given = ['skills', 'subagents', 'commands'].filter((f) => a[f]?.length);
+  return given.length ? given : ['skills'];
 }
 
 const HEADLESS = {
@@ -85,12 +104,18 @@ const HEADLESS = {
   fetch: (a) => byId.fetch.start({
     yes: a.yes,
     preset: {
-      source: a._[1], features: a.features ?? ['skills'], ref: a.ref ?? '', path: a.path ?? '',
+      // install 模式沒給 --features 時，由 --skills／--subagents／--commands 推出要裝哪些功能
+      source: a._[1], features: a.features ?? inferFeatures(a), ref: a.ref ?? '', path: a.path ?? '',
       skills: a.skills ?? [], conflict: a.conflict ?? 'overwrite', prune: a.prune ?? true,
+      mode: a.mode ?? 'fetch', subagents: a.subagents, commands: a.commands,
       token: a.token || null,
       // --generate：取得後直接產生（用 -t 指定的工具，預設照 rulesync.jsonc）
       generate: a.generate ?? false, targets: a.preset.targets,
     },
+  }),
+  update: (a) => byId['install:update'].start({
+    yes: a.yes, check: a.check ?? false,
+    preset: { token: a.token || null, generate: a.generate ?? false, targets: a.preset.targets, features: a.preset.features },
   }),
   login: (a) => byId.login.start({ yes: true, preset: { tokenFrom: a.tokenFrom || undefined } }),
   logout: (a) => byId.logout.start({ yes: a.yes }),
@@ -136,6 +161,10 @@ export async function runHeadless(args) {
   const command = args._[0];
   if (command === 'fetch' && !args._[1]) {
     process.stderr.write(chalk.hex(color.danger)('fetch 需要指定來源，例如 fetch anthropics/skills\n'));
+    return 2;
+  }
+  if (command === 'fetch' && args.mode !== undefined && !['fetch', 'install'].includes(args.mode)) {
+    process.stderr.write(chalk.hex(color.danger)(`--mode 只能是 fetch 或 install：${args.mode}\n`));
     return 2;
   }
   if (command === 'repos') return listReposHeadless(args);
