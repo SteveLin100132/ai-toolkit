@@ -6,7 +6,7 @@ import { SOURCE_ROOT, FEATURES } from './config.js';
 // 產生時逐項挑選 skill／subagent。
 // rulesync generate 只能用 --features 選大類，會把 .rulesync/ 底下該類的全部轉出去。
 // 做法：把 .rulesync/ 整份複製到暫存目錄，拿掉沒勾選的項目，再用 --input-roots 指向暫存目錄產生。
-// 不帶 --delete 時，沒勾選的項目在輸出目錄裡原樣保留（rulesync 17.0.0 實測）。
+// 不帶 --delete 時，沒勾選的項目在輸出目錄裡原樣保留（rulesync 43.20.1 實測）。
 // 但 rulesync.jsonc 設了 "delete": true 時，rulesync 會把沒勾選的輸出當成多餘檔案刪掉，所以那種情況不能挑。
 
 export const PICKABLE_FEATURES = ['skills', 'subagents'];

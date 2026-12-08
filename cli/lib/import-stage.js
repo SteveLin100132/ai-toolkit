@@ -4,7 +4,7 @@ import path from 'node:path';
 import { SOURCE_ROOT, KIND_FEATURE, FEATURES } from './config.js';
 import { listAll, listRules, readMcp, readHooks, isRootRule, writeSingle } from './inventory.js';
 
-// rulesync 17.0.0 的 import 會把結果分散寫到 cwd、--output-root 與 HOME 底下的 .rulesync/（依功能而定，實測），
+// rulesync 43.20.1 的 import 會把結果分散寫到 cwd、--output-root 與 HOME 底下的 .rulesync/（依功能而定，實測），
 // 而且會整份覆寫 mcp、hooks。所以先匯入到暫存區，再由 CLI 比對、合併進本 repo 的 .rulesync/。
 // 暫存區放指向來源的 symlink，並把 cwd、--output-root、HOME 都指向暫存區，讓所有輸出落在同一個地方。
 

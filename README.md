@@ -4,7 +4,7 @@
 
 所有操作都透過本 repo 的互動式 CLI 進行，不需要記 rulesync 的指令。這份 README 是本 repo 唯一的維護說明，不限定使用哪個 AI 工具。不論是人工維護，還是由 AI 工具代為操作，都請依照本文件的規則。
 
-> 依據 rulesync **17.0.0** 撰寫。Rulesync 更新很快，升級後請先用 `npm run rulesync -- --help` 與 `npm run rulesync -- docs <文件>` 確認格式與路徑沒有變。
+> 依據 rulesync **43.20.1** 撰寫。Rulesync 更新很快，升級後請先用 `npm run rulesync -- --help` 與 `npm run rulesync -- docs <文件>` 確認格式與路徑沒有變。
 
 ## 快速開始
 
@@ -77,7 +77,7 @@ npm test
 選功能時，所選工具在這個層級都不支援的功能會標成 `[-]` 停用並寫出原因，不會從清單拿掉；只有部分工具支援時，說明欄會寫出哪些工具會處理。目前唯一的例子是 **Codex CLI 的 Commands 只支援全域**：專案層級的「產生」不會寫出 Codex 的 command，產生完會再提醒一次，要用「安裝到全域」才會寫到 `~/.codex/prompts/`。
 
 「匯入」注意事項：
-- rulesync 17.0.0 的 `import` 會依功能把結果分散寫到目前目錄、來源專案或 `~/.rulesync/`，而且會整份覆寫 `mcp`、`hooks`。所以 CLI 會先匯入到暫存目錄，再比對、合併進本 repo 的 `.rulesync/`，來源專案與 `~/` 都不會被寫入。
+- rulesync 43.20.1 的 `import` 會依功能把結果分散寫到目前目錄、來源專案或 `~/.rulesync/`，而且會整份覆寫 `mcp`、`hooks`。所以 CLI 會先匯入到暫存目錄，再比對、合併進本 repo 的 `.rulesync/`，來源專案與 `~/` 都不會被寫入。
 - 同名的 rule、skill、subagent、command 會被覆蓋；skill 資料夾裡本機多出來的檔案（例如 `CHANGELOG.md`）會保留。
 - MCP 伺服器與 hooks 用**合併**的方式：新的加進去、同名但設定不同的 MCP 伺服器會被覆蓋、完全相同的 hook 會略過，既有的保留。
 - 匯入的主規則（Claude Code 匯入成 `rules/CLAUDE.md`，Codex CLI 匯入成 `rules/overview.md`）跟既有的主規則不同名時，會讓您選：匯入成一般規則、取代既有主規則，或不匯入主規則。
@@ -89,7 +89,7 @@ npm test
 - 預設會**清理**取得的 skill 目錄，遠端沒有的檔案（包含您自己加的）會被刪除。要保留就選「不清理」（`--no-prune`）。
 - 私有倉庫要先「登入遠端」（見下一節）。token 依序找：`--token` → 登入遠端的瀏覽器登入（GitHub App）→ `GITHUB_TOKEN` → `GH_TOKEN` → 本機 `gh`；第一個讀不到倉庫時會自動換下一個再試。交給 rulesync 時用環境變數注入，不會出現在畫面上的指令裡。
 - 「從遠端取得」的倉庫清單只有 GitHub App 的 token（瀏覽器登入）能列；用環境變數或 `gh` 的 token 會得到說明，請改用瀏覽器登入或「手動輸入」。
-- 只支援 github.com：rulesync 17.0.0 的 `fetch` 只認得 github.com 與 gitlab.com，GitHub Enterprise Server 目前做不到。
+- 只支援 github.com：rulesync 43.20.1 的 `fetch` 只認得 github.com 與 gitlab.com，GitHub Enterprise Server 目前做不到。
 - rulesync 的 `fetch` 是在指定路徑底下**直接**找 `skills/`、`subagents/`、`commands/`，不會自己進 `.rulesync/`。所以「從遠端取得」分兩種：**從清單選**（含「上次使用」是清單選的）視為 rulesync 專案，內容在 `.rulesync/` 底下，CLI 會自動帶 `--path .rulesync`（有填子目錄則是 `<子目錄>/.rulesync`）；**手動輸入**與「從 Git 取得」照 rulesync 原生語意，路徑就是您給的路徑，適合抓 `anthropics/skills` 這類根目錄直接放 `skills/` 的倉庫，或既有的 Claude Code／Codex skill 倉庫。手動輸入若要抓 rulesync 專案，子目錄填 `.rulesync`。
 - 「從遠端取得」會先列出遠端（清單選：`.rulesync/`；手動輸入：您給的路徑）有哪些 skill、subagent、command，三類都可以逐項勾選（預設全選，`a` 全選／全不選）。skill 由 rulesync 的 `--skills` 限定；subagent 與 command 因為 rulesync 沒有限定參數，會整批抓下來後由 CLI 把沒勾選的還原（本機原本有）或刪除（本機原本沒有）。只選一個 skill 時可以挑 `<skill>/vX.Y.Z` 的版本 tag。遠端的 hooks、rules、MCP 不提供取得，因為會整份覆寫本機檔案。
 - 取得完會問「要現在產生嗎？」：同意就接著選工具（Claude Code／Codex CLI）並產生這次取得的功能，不用回主選單。純文字模式用 `--generate`（工具照 `-t` 或 `rulesync.jsonc`）。
@@ -178,7 +178,7 @@ ai-toolkit/
 
 Git 只追蹤原始檔。產生出來的檔案（`.claude/`、`.agents/`、`.codex/`、`CLAUDE.md`、`AGENTS.md`、`.mcp.json`）與 `node_modules/` 已列入 `.gitignore`；`package-lock.json` 要提交。
 
-## 輸出路徑（以 rulesync 17.0.0 dry run 實測）
+## 輸出路徑（以 rulesync 43.20.1 dry run 實測）
 
 | | Claude Code | Codex CLI |
 |---|---|---|
@@ -229,7 +229,7 @@ Git 只追蹤原始檔。產生出來的檔案（`.claude/`、`.agents/`、`.cod
 ### rulesync 設定注意事項
 
 - `rulesync.jsonc` 目前開啟 `rules`、`skills`、`subagents`、`commands`、`hooks`、`mcp`。要加入 `permissions` 等其他功能前，先用「預覽產生」確認會寫出哪些檔案。
-- 更新 `.gitignore` 請用選單的「更新 .gitignore」。直接執行沒限定 `-t`／`-f` 的 `rulesync gitignore`，會把所有工具、所有功能的檔案（包含 `**/CLAUDE.md`、`**/AGENTS.md`）都列入忽略。
+- 更新 `.gitignore` 請用選單的「更新 .gitignore」。直接執行沒限定 `-t`／`-f` 的 `rulesync gitignore`，會把所有工具、所有功能的檔案都列入忽略。本 repo 開了 `rules`，所以 `**/CLAUDE.md`、`**/AGENTS.md` 也會列入（它們是產生出來的）；沒開 `rules` 的專案若手寫這兩個檔案，就不要跑沒限定範圍的版本。
 
 ## SOP 1：新增或修改 skill／subagent
 
