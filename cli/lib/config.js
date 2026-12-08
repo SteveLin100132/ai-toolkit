@@ -29,16 +29,26 @@ export const CONFIG_FILE = path.join(ROOT, 'rulesync.jsonc');
 
 // rulesync 是本套件的 dependency，用模組解析找它的執行檔（npx 安裝時會被提升到上層 node_modules，
 // 不能假設在 PKG_ROOT/node_modules/.bin）
+// 相依套件的 package.json（{ dir, pkg }）。套件的 exports 可能沒有開放 ./package.json
+//（rulesync 就是），不能直接 require.resolve(`${name}/package.json`)，
+// 所以先解析主模組，再往上找 name 相符的 package.json。找不到就丟錯。
+export function readDependencyPackage(name, req = require) {
+  let dir = path.dirname(req.resolve(name));
+  for (;;) {
+    const file = path.join(dir, 'package.json');
+    if (fs.existsSync(file)) {
+      const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (pkg.name === name) return { dir, pkg };
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) throw new Error(`找不到 ${name} 的 package.json`);
+    dir = parent;
+  }
+}
+
 export const RULESYNC_BIN = (() => {
   try {
-    // rulesync 的 exports 沒有開放 ./package.json，所以先解析主模組，再往上找它的 package.json
-    let dir = path.dirname(require.resolve('rulesync'));
-    while (!fs.existsSync(path.join(dir, 'package.json'))) {
-      const parent = path.dirname(dir);
-      if (parent === dir) throw new Error('找不到 rulesync 的 package.json');
-      dir = parent;
-    }
-    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    const { dir, pkg } = readDependencyPackage('rulesync');
     const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.rulesync;
     if (!bin) throw new Error('rulesync 的 package.json 沒有 bin');
     return path.join(dir, bin);
@@ -125,8 +135,8 @@ export function loadConfig() {
 // 讀本套件相依套件的版本（用模組解析，不假設 node_modules 位置）；name 為空時讀本套件自己的版本
 export function readPackageVersion(name) {
   try {
-    const p = name ? require.resolve(`${name}/package.json`) : path.join(PKG_ROOT, 'package.json');
-    return JSON.parse(fs.readFileSync(p, 'utf8')).version;
+    if (name) return readDependencyPackage(name).pkg.version;
+    return JSON.parse(fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')).version;
   } catch {
     return '未安裝';
   }
