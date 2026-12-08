@@ -30,7 +30,7 @@ npm start        # 進入互動式介面（專案根目錄就是本 repo）
 npm test
 ```
 
-`.npmrc` 設定了 `engine-strict=true`，Node 版本低於 22 時 `npm install` 會直接報錯。
+`.npmrc` 設定了 `engine-strict=true`，Node 版本低於 22.22.0 時 `npm install` 會直接報錯。
 
 ## 互動式介面
 
