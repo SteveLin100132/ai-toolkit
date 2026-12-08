@@ -10,9 +10,10 @@ import { log, title, blank, select, multiselect, confirm, text, run, call } from
 import { validateStep } from './shared.js';
 import { flow as loginFlow } from './login.js';
 import { flow as generateFlow } from './generate.js';
+import { installStep } from './install.js';
 
-export const meta = { id: 'fetch', label: '從 Git 取得', hint: '輸入 GitHub 倉庫，抓 skill／subagent／command 到 .rulesync/（rulesync fetch）' };
-export const remoteMeta = { id: 'fetch:remote', label: '從遠端取得', hint: '登入後從清單挑倉庫與項目，再抓到 .rulesync/' };
+export const meta = { id: 'fetch', label: '從 Git 取得', hint: '輸入 GitHub 倉庫，把 skill／subagent／command 複製到 .rulesync/（rulesync fetch），或安裝到 .curated/ 並鎖定版本（rulesync install）' };
+export const remoteMeta = { id: 'fetch:remote', label: '從遠端取得', hint: '登入後從清單挑倉庫與項目，再複製到 .rulesync/ 或安裝到 .curated/' };
 
 const fetchable = () => Object.entries(FEATURES).filter(([value]) => FETCHABLE_FEATURES.includes(value));
 
@@ -134,7 +135,8 @@ function* askSource(initial = '') {
   return parseRemote(s);
 }
 
-// options：純文字模式可先給 preset { source, features, ref, path, skills, conflict, prune, token }
+// options：純文字模式可先給 preset { source, features, ref, path, skills, subagents, commands, mode, conflict, prune, token }
+// mode：fetch（複製到 .rulesync/）或 install（寫進 rulesync.jsonc 的 sources 再 rulesync install）
 // remote：從選單「從遠端取得」進來，會先登入、挑倉庫、列清單
 export function* flow({ preset = {}, yes = false, remote = false } = {}) {
   // token 候選：--token → 瀏覽器登入存的（GitHub App）→ 環境變數 → gh。先用第一個，讀不到倉庫時再換下一個
@@ -299,6 +301,20 @@ export function* flow({ preset = {}, yes = false, remote = false } = {}) {
       yield log('沒有要取得的項目', 'error');
       return false;
     }
+  }
+
+  // 複製（rulesync fetch，自己維護）或安裝（rulesync install，鎖定版本）。前面選來源與項目的步驟共用
+  const mode = preset.mode ?? (yield select('要怎麼放進專案？', [
+    { value: 'fetch', label: '複製到 .rulesync（自己維護）', hint: 'rulesync fetch：檔案直接進 .rulesync/ 並提交，之後可以自己改；不會記錄來源版本' },
+    { value: 'install', label: '安裝到 .curated（鎖定版本）', hint: 'rulesync install：來源寫進 rulesync.jsonc、版本記在 rulesync.lock；內容放 .curated/ 不提交，要改請改上游再更新' },
+  ]));
+  if (mode === 'install') {
+    // 「全部」用空陣列表示；subagent／command 有逐項挑選時只裝挑的
+    const selections = { skills: skills ?? [] };
+    for (const f of ['subagents', 'commands']) selections[f] = preset[f] ?? picks.find((p) => p.feature === f)?.selected ?? [];
+    return yield* installStep({
+      parsed, ref, subPath, fromList, features, selections, remoteList, auth, preset, yes,
+    });
   }
 
   const conflict = preset.conflict ?? (yield select('.rulesync/ 已有同名項目時？', [

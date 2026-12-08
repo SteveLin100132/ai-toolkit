@@ -45,6 +45,7 @@
     "htm": "3.1.1",
     "ink": "7.1.1",
     "ink-spinner": "5.0.0",
+    "jsonc-parser": "3.3.1",
     "react": "19.3.0",
     "rulesync": "43.20.1",
     "string-width": "8.2.2"
